@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎮 Ejemplos Canvas + Juego Breakout</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --accent: #06b6d4;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617, #0f172a);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1 {
+      color: var(--accent);
+      margin: 20px 0 10px;
+      text-align: center;
+    }
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      padding: 20px;
+      width: 90%;
+      max-width: 900px;
+    }
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    button, select, input[type=range] {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #1e3a8a;
+      cursor: pointer;
+    }
+    canvas {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      height: auto;
+      margin-top: 15px;
+    }
+    .info {
+      text-align: center;
+      color: var(--muted);
+      margin-top: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎨 Ejemplos Canvas + Juego Breakout</h1>
+  <div class="panel">
+    <div class="controles">
+      <select id="selector">
+        <option value="rects">Rectángulos</option>
+        <option value="triangle">Triángulo</option>
+        <option value="smiley">Cara sonriente</option>
+        <option value="linear">Animación lineal</option>
+        <option value="diagonal">Movimiento diagonal</option>
+        <option value="bricks">Juego de ladrillos (Breakout)</option>
+      </select>
+      <button id="iniciar">Iniciar</button>
+      <button id="pausar">Pausar</button>
+      <button id="reiniciar">Reiniciar</button>
+      <label>Velocidad:
+        <input id="velocidad" type="range" min="1" max="10" value="3">
+      </label>
+    </div>
+    <canvas id="canvas" width="800" height="500"></canvas>
+    <p class="info">Elige un ejemplo, presiona <b>Iniciar</b> y prueba los efectos o el juego. En el juego mueve la paleta con ← → o el ratón.</p>
+  </div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const selector = document.getElementById("selector");
+const iniciar = document.getElementById("iniciar");
+const pausar = document.getElementById("pausar");
+const reiniciar = document.getElementById("reiniciar");
+const velocidad = document.getElementById("velocidad");
+
+let anim, corriendo = false, modo = selector.value;
+let s = {};
+
+function limpiar() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+// --- Ejemplo 1: Rectángulos ---
+function rectangulos() {
+  limpiar();
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(40, 40, 180, 100);
+  ctx.clearRect(80, 70, 60, 40);
+  ctx.strokeStyle = "#06b6d4";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(300, 50, 150, 80);
+  ctx.fillStyle = "#000";
+  ctx.font = "16px sans-serif";
+  ctx.fillText("fillRect(), clearRect(), strokeRect()", 40, 180);
+}
+
+// --- Ejemplo 2: Triángulo ---
+function triangulo() {
+  limpiar();
+  ctx.beginPath();
+  ctx.moveTo(400, 60);
+  ctx.lineTo(520, 200);
+  ctx.lineTo(280, 200);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(6,182,212,0.15)";
+  ctx.fill();
+  ctx.strokeStyle = "#06b6d4";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+// --- Ejemplo 3: Cara sonriente ---
+function smiley() {
+  limpiar();
+  ctx.beginPath();
+  ctx.arc(150, 150, 70, 0, Math.PI * 2);
+  ctx.fillStyle = "#fde68a";
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(120, 130, 8, 0, Math.PI * 2); ctx.fillStyle = "#000"; ctx.fill();
+  ctx.beginPath(); ctx.arc(180, 130, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(150, 160, 40, 0, Math.PI, false); ctx.lineWidth = 4; ctx.stroke();
+}
+
+// --- Ejemplo 4: Animación lineal ---
+function initLineal() { s.x = 0; s.v = Number(velocidad.value); }
+function animLineal() {
+  limpiar();
+  ctx.fillStyle = "#22c55e";
+  ctx.fillRect(s.x, 220, 40, 40);
+  s.x += s.v;
+  if (s.x > canvas.width) s.x = -40;
+  anim = requestAnimationFrame(animLineal);
+}
+
+// --- Ejemplo 5: Movimiento diagonal ---
+function initDiagonal() { s.x = 60; s.y = 60; s.vx = s.vy = Number(velocidad.value); }
+function animDiagonal() {
+  limpiar();
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(s.x, s.y, 30, 30);
+  s.x += s.vx; s.y += s.vy;
+  if (s.x < 0 || s.x + 30 > canvas.width) s.vx *= -1;
+  if (s.y < 0 || s.y + 30 > canvas.height) s.vy *= -1;
+  anim = requestAnimationFrame(animDiagonal);
+}
+
+// --- Ejemplo 6: Juego de ladrillos ---
+function initJuego() {
+  s.ballX = canvas.width / 2; s.ballY = canvas.height - 40;
+  s.dx = 3; s.dy = -3;
+  s.ballR = 8;
+  s.paddleW = 100; s.paddleX = (canvas.width - s.paddleW) / 2;
+  s.right = s.left = false;
+  s.cols = 6; s.rows = 4; s.score = 0; s.lives = 3;
+  s.bricks = [];
+  for (let c = 0; c < s.cols; c++) {
+    s.bricks[c] = [];
+    for (let r = 0; r < s.rows; r++) {
+      s.bricks[c][r] = { x: 50 + c * 120, y: 30 + r * 25, hit: false };
+    }
+  }
+}
+function dibujarBricks() {
+  for (let c of s.bricks)
+    for (let b of c)
+      if (!b.hit) {
+        ctx.fillStyle = "#3b82f6";
+        ctx.fillRect(b.x, b.y, 100, 20);
+      }
+}
+function animJuego() {
+  limpiar(); dibujarBricks();
+  ctx.beginPath(); ctx.arc(s.ballX, s.ballY, s.ballR, 0, Math.PI * 2); ctx.fillStyle = "#f43f5e"; ctx.fill();
+  ctx.fillStyle = "#22c55e"; ctx.fillRect(s.paddleX, canvas.height - 20, s.paddleW, 10);
+  ctx.fillStyle = "#000"; ctx.font = "16px sans-serif";
+  ctx.fillText(`Puntos: ${s.score}`, 10, 20);
+  ctx.fillText(`Vidas: ${s.lives}`, canvas.width - 100, 20);
+
+  for (let c of s.bricks) for (let b of c)
+    if (!b.hit && s.ballX > b.x && s.ballX < b.x + 100 && s.ballY > b.y && s.ballY < b.y + 20) {
+      s.dy *= -1; b.hit = true; s.score++;
+    }
+
+  if (s.score === s.cols * s.rows) { alert("¡Ganaste! 🎉"); initJuego(); return; }
+
+  if (s.ballX + s.dx > canvas.width || s.ballX + s.dx < 0) s.dx *= -1;
+  if (s.ballY + s.dy < 0) s.dy *= -1;
+  if (s.ballY + s.dy > canvas.height - s.ballR) {
+    if (s.ballX > s.paddleX && s.ballX < s.paddleX + s.paddleW) s.dy *= -1;
+    else if (--s.lives <= 0) { alert("Fin del juego 😢"); initJuego(); return; }
+    else { s.ballX = canvas.width / 2; s.ballY = canvas.height - 40; s.dy = -3; }
+  }
+
+  if (s.right && s.paddleX < canvas.width - s.paddleW) s.paddleX += 6;
+  if (s.left && s.paddleX > 0) s.paddleX -= 6;
+
+  s.ballX += s.dx; s.ballY += s.dy;
+  anim = requestAnimationFrame(animJuego);
+}
+
+// --- Controles generales ---
+function iniciarModo() {
+  if (corriendo) return;
+  corriendo = true;
+  modo = selector.value;
+  if (modo === "rects") { rectangulos(); corriendo = false; }
+  else if (modo === "triangle") { triangulo(); corriendo = false; }
+  else if (modo === "smiley") { smiley(); corriendo = false; }
+  else if (modo === "linear") { initLineal(); anim = requestAnimationFrame(animLineal); }
+  else if (modo === "diagonal") { initDiagonal(); anim = requestAnimationFrame(animDiagonal); }
+  else if (modo === "bricks") { initJuego(); anim = requestAnimationFrame(animJuego); }
+}
+function pausarModo() { if (!corriendo) return; cancelAnimationFrame(anim); corriendo = false; }
+function reiniciarModo() { pausarModo(); limpiar(); s = {}; if (modo==="rects") rectangulos(); if(modo==="triangle") triangulo(); if(modo==="smiley") smiley(); }
+
+iniciar.onclick = iniciarModo;
+pausar.onclick = pausarModo;
+reiniciar.onclick = reiniciarModo;
+selector.onchange = reiniciarModo;
+
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") s.right = true;
+  if (e.key === "ArrowLeft") s.left = true;
+});
+window.addEventListener("keyup", e => {
+  if (e.key === "ArrowRight") s.right = false;
+  if (e.key === "ArrowLeft") s.left = false;
+});
+canvas.addEventListener("mousemove", e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  if (x > 0 && x < canvas.width) s.paddleX = x - s.paddleW / 2;
+});
+reiniciarModo();
+</script>
+</body>
+</html>
